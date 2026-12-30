@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Clean the map of each sequence with dufomap_run and the settings of the paper
-# (assets/config.toml), score it with the authors' benchmark tools and compare
-# the scores with the published ones.
+# Clean the map of each sequence with the settings of the paper, score it with
+# the authors' benchmark tools and compare the scores with the published ones.
 #   SEQS    sequences: 00 av2 semindoor 05 (default: 00)
-#   CONFIG  configuration file (default: assets/config.toml)
-#   MODE    offline (default) or online (DUFOMap* in the paper)
+#   MODE    offline (default): dufomap_run
+#           online (DUFOMap* in the paper): the Python package, see python_map.py
+#   CONFIG  configuration file, only for offline (default: assets/config.toml)
 set -euo pipefail
 
 SEQS="${SEQS:-00}"
@@ -13,8 +13,7 @@ WORK="${WORK:-/work}"
 CONFIG="${CONFIG:-/opt/dufomap/assets/config.toml}"
 MODE="${MODE:-offline}"
 case "$MODE" in
-  offline) PROGRAM=/opt/dufomap/build/dufomap_run ;;
-  online) PROGRAM=/opt/dufomap_online/build/dufomap_run ;;
+  offline | online) ;;
   *) echo "MODE must be offline or online"; exit 2 ;;
 esac
 MIN_DIS=0.05 # half a voxel, value of the benchmark
@@ -39,9 +38,14 @@ for seq in $SEQS; do
   ln -sfn "$DATA/$seq/pcd" "$WORK/$seq/pcd"
   ln -sfn "$DATA/$seq/gt_cloud.pcd" "$WORK/$seq/gt_cloud.pcd"
   echo "[demo] $seq: $MODE, $(find "$DATA/$seq/pcd" -name '*.pcd' | wc -l) scans"
-  "$PROGRAM" "$WORK/$seq" "$CONFIG" > "$WORK/$seq/run.log" 2>&1 \
+  if [ "$MODE" = online ]; then
+    program=(python3 /opt/demo/python_map.py "$WORK/$seq" "$WORK/$seq/dufomap_output.pcd" online)
+  else
+    program=(/opt/dufomap/build/dufomap_run "$WORK/$seq" "$CONFIG")
+  fi
+  "${program[@]}" > "$WORK/$seq/run.log" 2>&1 \
     || { tail -n 20 "$WORK/$seq/run.log"; exit 1; }
-  grep -a 'Finished!' "$WORK/$seq/run.log"
+  grep -aE 'Finished!|^\[python\]' "$WORK/$seq/run.log"
   export_eval_pcd "$WORK/$seq" dufomap_output.pcd "$MIN_DIS" > "$WORK/$seq/export.log" 2>&1
 done
 

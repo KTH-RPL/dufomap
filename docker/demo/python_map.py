@@ -4,9 +4,8 @@ usage: python_map.py <sequence folder> <output.pcd> [offline|online] [d_p]
 
 offline: integrate all scans, then ask for every point (as dufomap_run does).
 online:  integrate a scan, then ask for its points at once with segment() (the
-         row DUFOMap* of Table I). This uses one thread: with several threads
-         segment() of version 1.1.1 misses some dynamic points, not always the same
-         (threads write bits of the same std::vector<bool> word, see REPLICATION_LOG.md).
+         row DUFOMap* of Table I). Needs dufomap 1.1.2 or newer: with several
+         threads segment() of version 1.1.1 missed some dynamic points.
 """
 import pathlib
 import sys
@@ -34,8 +33,7 @@ def main():
     folder, output = sys.argv[1:3]
     mode = sys.argv[3] if len(sys.argv) > 3 else "offline"
     d_p = int(sys.argv[4]) if len(sys.argv) > 4 else 1
-    threads = 1 if mode == "online" else 0  # 0: all
-    method = dufomap(RESOLUTION, D_S, d_p, num_threads=threads)
+    method = dufomap(RESOLUTION, D_S, d_p, num_threads=0)  # 0: all threads
     kept = []
     for points, pose in scans(folder):
         method.run(points, pose, cloud_transform=False)

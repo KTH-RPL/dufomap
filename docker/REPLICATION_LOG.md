@@ -8,15 +8,15 @@ paper: "DUFOMap: Efficient Dynamic Awareness Mapping"
 languages: C++, Python
 ros: none
 upstream_docker: "Dockerfile works (development shell: it clones main but does not build or run; the build command of the README then works inside it)"
-replication_files: docker/Dockerfile.demo, docker/demo/run_demo.sh, docker/demo/compare.py, docker/demo/online.patch, docker/demo/python_map.py
+replication_files: docker/Dockerfile.demo, docker/demo/run_demo.sh, docker/demo/compare.py, docker/demo/python_map.py
 base_image: ubuntu:20.04
 gpu_required: "no"
 data: "downloaded, Zenodo record 8160051 of the authors: KITTI 00 (385 MB) by default; Argoverse 2 (1.3 GB), semi-indoor (621 MB), KITTI 05 (864 MB)"
 demo: "cleans the map of each sequence with dufomap_run and the authors' config, scores it with the authors' DynamicMap_Benchmark tools and compares SA, DA, AA with Table I"
 run_command: docker build -t dufomap:demo -f docker/Dockerfile.demo . && docker run --rm dufomap:demo
 result: success
-result_detail: "Table I, DUFOMap row equal to all printed digits on the 3 sequences with public data (SA/DA/AA: KITTI 00 97.96/98.72/98.34, Argoverse 2 96.67/88.90/92.70, semi-indoor 99.64/83.00/90.94); online row within 0.03 with a small patch of ours; ablation Table IV equal; KITTI 05 AA 97.05 vs 96.92 on the project page; KITTI 01 not run (data not in the record)"
-fixes: "cmake from pip (Ubuntu 20.04 has 3.16, 3.17 needed); ufomap submodule cloned at its recorded commit; benchmark tool export_eval_pcd compiled directly instead of with its CMake file; three path/list lines of evaluate_all.py read from the environment; own patch for the online row"
+result_detail: "Table I, DUFOMap row equal to all printed digits on the 3 sequences with public data (SA/DA/AA: KITTI 00 97.96/98.72/98.34, Argoverse 2 96.67/88.90/92.70, semi-indoor 99.64/83.00/90.94); online row within 0.03; ablation Table IV equal; KITTI 05 AA 97.05 vs 96.92 on the project page; KITTI 01 not run (data not in the record)"
+fixes: "cmake from pip (Ubuntu 20.04 has 3.16, 3.17 needed); ufomap submodule cloned at its recorded commit; benchmark tool export_eval_pcd compiled directly instead of with its CMake file; three path/list lines of evaluate_all.py read from the environment"
 image_size: 3.6 GB
 build_minutes: 3
 work_minutes: 100
@@ -52,8 +52,9 @@ data is public. The online variant (DUFOMap\*) and the ablation study (Table IV)
    coordinates): main `9e239dd`; the commit "config file exactly we run in paper" (`f7abec5`); the main branch of
    Kin-Zhang/dufomap (the repository used by the benchmark); and the PyPI package 1.1.1 with `d_p` = 1, which has
    the same scores and counts. The later `min_range = 0.2` filter changes nothing on this sequence.
-5. **Online row**. The repository has no online program (issues #8, #23: "do the scan query inside"). A patch of
-   ours (`docker/demo/online.patch`) asks for each scan just after its integration.
+5. **Online row**. The repository has no online program (issues #8, #23: "do the scan query inside").
+   `docker/demo/python_map.py` asks for each scan just after its integration, with `segment()` of the PyPI package,
+   version 1.1.2 or newer. (The first runs used a small patch of `src/dufomap.cpp`; the scores are the same. The patch was removed at the request of the authors.)
 6. **Issues and branches read.** Several reports of too much removed ground are about the users' own data
    (for example a missing `VIEWPOINT`, #15). Issue #18: on the complete KITTI 00 the scores fall; the paper uses 141 scans.
    The branch `style/core` is an older state with the library inside the repository.
@@ -70,7 +71,7 @@ Offline, `assets/config.toml`, two runs of every sequence with identical scores:
 | KITTI 05 (project page, not in the paper) | 321 | 97.30 / 97.08 | 96.80 / 96.77 | 97.05 / 96.92 |
 | KITTI 01 | 101 | not run / 98.09 | not run / 94.20 | not run / 96.12 |
 
-Online (DUFOMap\*), with our patch, two runs with identical scores:
+Online (DUFOMap\*), two runs with identical scores:
 
 | Sequence | SA ours / paper | DA ours / paper | AA ours / paper |
 | --- | --- | --- | --- |
@@ -201,3 +202,17 @@ input points of KITTI 00: nothing is removed.
 **Demo from a fresh clone of this branch** (image built without cache): the default command, with the download, ended with `PASS`
 and the same scores as above. The four offline sequences (KITTI 05 included) and the three online sequences also gave the same
 scores as in the tables of "Result", to two decimals. Only this log was changed after the build.
+
+## Changes after the review of the authors
+
+2026-12-30, same computer, no GPU.
+
+- `docker/demo/online.patch` was removed, and `MODE=online` now runs `docker/demo/python_map.py`. No file of the authors is changed in the image.
+- The authors corrected `segment()` in `dufomap` 1.1.2 (`std::vector<uint8_t>` for the labels). The image now has 1.1.2 and the script uses all threads.
+  On all 141 scans of KITTI 00, three calls of `segment()` with 16 threads for each scan, compared with an object with one thread in the same process:
+  0 of 423 calls differ with 1.1.2 (1,151,612 dynamic labels), and 401 of 423 differ with 1.1.1.
+- Scores with the new files (SA / DA / AA): online KITTI 00 98.34 / 92.37 / 95.31, Argoverse 2 98.66 / 73.98 / 85.43, semi-indoor 99.94 / 54.76 / 73.98;
+  offline KITTI 00, Argoverse 2, semi-indoor and KITTI 05 as in the table of "Result". All are equal to the earlier scores to two decimals. The offline runs of the last three
+  sequences were made with 1.1.1 in the image; the offline program does not use the package.
+- Answers of the authors: `d_p = 2` in `main.py` was left from the processing of data for another project, and the paper uses 1; KITTI 01 has the frames 150 to 250 (101 scans);
+  the difference in KITTI 05 may come from another pose source or an older version of the code or data.

@@ -27,7 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libtbb-dev liblz4-dev liblzf-dev libpcl-dev libgoogle-glog-dev \
         python3 python3-pip \
     && rm -rf /var/lib/apt/lists/*
-RUN pip3 install --no-cache-dir cmake==3.27.7 numpy==1.24.4 tabulate==0.9.0 dufomap==1.1.1
+RUN pip3 install --no-cache-dir cmake==3.27.7 numpy==1.24.4 tabulate==0.9.0 dufomap==1.1.2
 
 # Program: this repository plus its submodule at the recorded commit.
 WORKDIR /opt/dufomap
@@ -37,13 +37,6 @@ COPY assets/config.toml ./assets/config.toml
 RUN git clone -q https://github.com/UnknownFreeOccupied/ufomap ufomap \
     && git -C ufomap checkout -q fcb20f445d257280c039c07ab756c9d5b37ebd78
 RUN cmake -B build -D CMAKE_CXX_COMPILER=g++-10 && cmake --build build -j3
-
-# Second program for the online row of Table I (DUFOMap*): each scan is
-# classified just after its integration. The patch is not by the authors.
-COPY docker/demo/online.patch /tmp/online.patch
-RUN cp -r /opt/dufomap /opt/dufomap_online && cd /opt/dufomap_online && rm -r build \
-    && git apply /tmp/online.patch \
-    && cmake -B build -D CMAKE_CXX_COMPILER=g++-10 && cmake --build build -j3
 
 # Evaluation: DynamicMap_Benchmark. The tool that transfers the result to the
 # ground-truth points and the script that prints the scores are the authors';
