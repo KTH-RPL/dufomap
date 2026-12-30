@@ -15,7 +15,7 @@ data: "downloaded, Zenodo record 8160051 of the authors: KITTI 00 (385 MB) by de
 demo: "cleans the map of each sequence with dufomap_run and the authors' config, scores it with the authors' DynamicMap_Benchmark tools and compares SA, DA, AA with Table I"
 run_command: docker build -t dufomap:demo -f docker/Dockerfile.demo . && docker run --rm dufomap:demo
 result: success
-result_detail: "Table I, DUFOMap row equal to all printed digits on the 3 sequences with public data (SA/DA/AA: KITTI 00 97.96/98.72/98.34, Argoverse 2 96.67/88.90/92.70, semi-indoor 99.64/83.00/90.94); online row within 0.03 with our 3-line patch; ablation Table IV equal; KITTI 05 AA 97.05 vs 96.92 on the project page; KITTI 01 not run (data not in the record)"
+result_detail: "Table I, DUFOMap row equal to all printed digits on the 3 sequences with public data (SA/DA/AA: KITTI 00 97.96/98.72/98.34, Argoverse 2 96.67/88.90/92.70, semi-indoor 99.64/83.00/90.94); online row within 0.03 with a small patch of ours; ablation Table IV equal; KITTI 05 AA 97.05 vs 96.92 on the project page; KITTI 01 not run (data not in the record)"
 fixes: "cmake from pip (Ubuntu 20.04 has 3.16, 3.17 needed); ufomap submodule cloned at its recorded commit; benchmark tool export_eval_pcd compiled directly instead of with its CMake file; three path/list lines of evaluate_all.py read from the environment; own patch for the online row"
 image_size: 3.6 GB
 build_minutes: 3
@@ -197,3 +197,7 @@ the drawing of Fig. 4 and says 1 for all experiments; in the issues the authors 
 
 **Without TBB** (`-D CMAKE_DISABLE_FIND_PACKAGE_TBB=ON`): the program builds and ends normally, and the output has all 17,362,230
 input points of KITTI 00: nothing is removed.
+
+**Demo from a fresh clone of this branch** (image built without cache): the default command, with the download, ended with `PASS`
+and the same scores as above. The four offline sequences (KITTI 05 included) and the three online sequences also gave the same
+scores as in the tables of "Result", to two decimals. Only this log was changed after the build.
